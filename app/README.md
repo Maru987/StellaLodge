@@ -11,7 +11,7 @@ Depuis le dossier décompressé, exécuter dans cet ordre
 Ouvrir http://127.0.0.1:3187. Pour modifier le code, utiliser npm run dev à la place du serveur de production. Depuis un autre terminal avec Chrome installé, lancer les contrôles sur la version de production avec node tests/parcours.cjs http://127.0.0.1:3187.
 
 ## Production
-https://stellalodgetahiti.com — projet Vercel stella-lodge, racine app. Les anciennes adresses y renvoient. Les dates et le tarif sont confirmés par l’hôte. L’indexation reste désactivée.
+https://stellalodgetahiti.com — projet Vercel stella-lodge, racine app. Les anciennes adresses y renvoient. Les dates et le tarif sont confirmés par l’hôte. Le site est ouvert aux moteurs de recherche.
 
 Vercel suit la branche main du dépôt Maru987/StellaLodge et compile ce dossier app. Exécuter les commandes depuis app. Vérifier les changements avant tout push sur main car celui-ci peut mettre à jour la production.
 
