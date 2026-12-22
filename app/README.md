@@ -16,4 +16,4 @@ https://stella-lodge-tahiti.vercel.app — projet Vercel stella-lodge, racine ap
 Vercel suit la branche main du dépôt Maru987/StellaLodge et compile ce dossier app. Exécuter les commandes depuis app. Vérifier les changements avant tout push sur main car celui-ci peut mettre à jour la production.
 
 ## Envoi direct des demandes
-Avec `ALERTE_RESEND_KEY` dans Vercel, le formulaire enregistre la demande dans Supabase par `app/api/demande` et prévient l’hôte par e-mail. Sans cette clé, il prépare le message comme avant. `.env.production` ne contient que des valeurs publiques. Ajouter `ADMIN_URL` quand l’admin est en ligne, puis redéployer. Contrôle : `node --test tests/alerte.test.ts`.
+Avec `ALERTE_RESEND_KEY` dans Vercel, le formulaire enregistre la demande dans Supabase par `app/api/demande` et prévient l’hôte par e-mail. Sans cette clé, il prépare le message comme avant. `.env.production` ne contient que des valeurs publiques. Contrôle : `node --test tests/alerte.test.ts`.
