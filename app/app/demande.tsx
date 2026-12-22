@@ -23,18 +23,20 @@ const aujourdHui = () =>
     new Date(),
   );
 const date = (s: string) => s.split("-").reverse().join("/");
-export default function Demande() {
+export default function Demande({ direct }: { direct: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const recu = useRef<HTMLDivElement>(null);
+  const confirme = useRef<HTMLDivElement>(null);
   const [values, setValues] = useState(initial);
   const [today, setToday] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [message, setMessage] = useState("");
   const [copie, setCopie] = useState("");
   const [preview, setPreview] = useState(false);
+  const [envoi, setEnvoi] = useState<"" | "cours" | "recu" | "echec">("");
   useEffect(() => setToday(aujourdHui()), []);
   useEffect(() => {
-    if (preview) recu.current?.focus();
+    if (preview) (confirme.current ?? recu.current)?.focus();
   }, [preview]);
   const { arrivee, depart, voyageurs, nom, courriel, telephone } = values;
   const errors = {
@@ -61,17 +63,17 @@ export default function Demande() {
   };
   const devis =
     errors.arrivee || errors.depart ? null : estimer(arrivee, depart);
-  function verifier(e: React.FormEvent<HTMLFormElement>) {
+  async function verifier(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (envoi === "cours") return;
     setSubmitted(true);
     const invalid = champs.find(([key]) => errors[key]);
     if (invalid) {
       document.getElementById(invalid[0])?.focus();
       return;
     }
-    const note = String(
-      new FormData(e.currentTarget).get("message") || "",
-    ).trim();
+    const saisie = new FormData(e.currentTarget);
+    const note = String(saisie.get("message") || "").trim();
     setMessage(
       [
         "Bonjour Stella Lodge, avez-vous des disponibilités du " +
@@ -92,6 +94,20 @@ export default function Demande() {
         .join("\n"),
     );
     setCopie("");
+    if (direct) {
+      setEnvoi("cours");
+      const recu = await fetch("/api/demande", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(Object.fromEntries(saisie)),
+        signal: AbortSignal.timeout(12000),
+      }).then(
+        (r) => r.ok,
+        () => false,
+      );
+      // En cas d’échec, le message prêt à envoyer prend le relais.
+      setEnvoi(recu ? "recu" : "echec");
+    }
     setPreview(true);
   }
   return (
@@ -190,21 +206,58 @@ export default function Demande() {
               <textarea id="message" name="message" rows={3} />
             </div>
             <div className="plein">
+              {direct && (
+                <input
+                  className="hidden"
+                  name="site"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  aria-hidden
+                />
+              )}
               <p className="apercu">
-                Préparez votre message, puis envoyez-le par e-mail, SMS ou
-                Facebook.
+                {direct
+                  ? "Vos coordonnées servent seulement à vous répondre."
+                  : "Préparez votre message, puis envoyez-le par e-mail, SMS ou Facebook."}
               </p>
-              <button className="bouton">Préparer ma demande</button>
+              <button className="bouton" aria-disabled={envoi === "cours"}>
+                {!direct
+                  ? "Préparer ma demande"
+                  : envoi === "cours"
+                    ? "Envoi en cours…"
+                    : "Envoyer ma demande"}
+              </button>
             </div>
           </form>
+          {preview && envoi === "recu" && (
+            <div className="recu" role="status" ref={confirme} tabIndex={-1}>
+              <strong>Votre demande est envoyée</strong>
+              <p>
+                Du {date(arrivee)} au {date(depart)}, {voyageurs}{" "}
+                {voyageurs === "1" ? "voyageur" : "voyageurs"}. L’hôte vous
+                répondra pour confirmer. Rien n’est réservé pour le moment.
+              </p>
+              <button
+                type="button"
+                className="bouton mt-4"
+                onClick={() => dialog.current?.close()}
+              >
+                Fermer
+              </button>
+            </div>
+          )}
           <div
             className="recu"
             role="status"
             ref={recu}
             tabIndex={-1}
-            hidden={!preview}
+            hidden={!preview || envoi === "recu"}
           >
-            <strong>Votre message est prêt</strong>
+            <strong>
+              {envoi === "echec"
+                ? "L’envoi n’a pas abouti, votre message est prêt"
+                : "Votre message est prêt"}
+            </strong>
             <p>
               Ouvrez votre messagerie, puis appuyez sur Envoyer. Les dates
               restent à confirmer par l’hôte.

@@ -319,7 +319,8 @@ export default function Page() {
           </footer>
         </div>
       </div>
-      <Demande />
+      {/* Sans base configurée, le visiteur envoie lui-même son message. */}
+      <Demande direct={!!process.env.SUPABASE_URL && !!process.env.ALERTE_RESEND_KEY} />
     </>
   );
 }
