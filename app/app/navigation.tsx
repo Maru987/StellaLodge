@@ -55,6 +55,7 @@ export function Entete() {
         <a href="#maison">La maison</a>
         <a href="#quartier">Le quartier</a>
         <a href="#tarifs">Tarifs</a>
+        <a href="#disponibilites">Disponibilités</a>
         <a href="#questions">Questions</a>
         <a href="#contact">Contact</a>
       </nav>

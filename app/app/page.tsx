@@ -1,10 +1,12 @@
 import { Entete, Accueil, Bouton, Photo } from "./navigation";
 import Demande from "./demande";
 import { duree, montant, pluriel } from "./tarifs";
-import { lireReglages } from "./reglages";
+import { lirePrises, lireReglages } from "./reglages";
+import { aujourdHui } from "./dates";
+import { Disponibilites } from "./disponibilites";
 export const dynamic = "force-dynamic";
 export default async function Page() {
-  const reglages = await lireReglages();
+  const [reglages, prises] = await Promise.all([lireReglages(), lirePrises()]);
   const { tarifs, menage } = reglages;
   const base = tarifs[0]?.prix ?? 0;
   const dernier = tarifs.at(-1)?.max;
@@ -246,6 +248,25 @@ export default async function Page() {
           </div>
         </section>
 
+        <section className="zone colonnes" id="disponibilites">
+          <div className="intro">
+            <h2>Disponibilités</h2>
+            <p>
+              Les dates en rouge sont déjà réservées. L’hôte confirme les autres
+              quand il répond à votre demande.
+            </p>
+            <Bouton />
+          </div>
+          {prises ? (
+            <Disponibilites prises={prises} jour={aujourdHui()} />
+          ) : (
+            <p>
+              Le calendrier ne s’affiche pas pour le moment. Envoyez vos dates,
+              l’hôte vous répondra.
+            </p>
+          )}
+        </section>
+
         <section className="zone colonnes" id="questions">
           <div className="intro">
             <h2>Questions fréquentes</h2>
@@ -342,6 +363,7 @@ export default async function Page() {
       {/* Sans base configurée, le visiteur envoie lui-même son message. */}
       <Demande
         reglages={reglages}
+        prises={prises ?? []}
         direct={!!process.env.SUPABASE_URL && !!process.env.ALERTE_RESEND_KEY}
       />
     </>

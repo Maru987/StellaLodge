@@ -2,6 +2,7 @@
 import { useState, useRef, useEffect } from "react";
 import { Galerie } from "./navigation";
 import { estimer, montant, type Reglages } from "./tarifs";
+import { aujourdHui, chevauche, type Periode } from "./dates";
 const champs = [
   ["arrivee", "Arrivée", "date", "tiers date"],
   ["depart", "Départ", "date", "tiers date"],
@@ -18,17 +19,15 @@ const initial = {
   courriel: "",
   telephone: "",
 };
-const aujourdHui = () =>
-  new Intl.DateTimeFormat("sv-SE", { timeZone: "Pacific/Tahiti" }).format(
-    new Date(),
-  );
 const date = (s: string) => s.split("-").reverse().join("/");
 export default function Demande({
   direct,
   reglages,
+  prises,
 }: {
   direct: boolean;
   reglages: Reglages;
+  prises: Periode[];
 }) {
   const { menage, capacite } = reglages;
   const dialog = useRef<HTMLDialogElement>(null);
@@ -56,7 +55,9 @@ export default function Demande({
       ? "Choisissez une date de départ."
       : depart <= arrivee
         ? "Le départ doit suivre l’arrivée."
-        : "",
+        : chevauche(prises, arrivee, depart)
+          ? "Ces dates sont déjà réservées, au moins en partie."
+          : "",
     voyageurs:
       /^\d+$/.test(voyageurs) && +voyageurs >= 1 && +voyageurs <= capacite
         ? ""
