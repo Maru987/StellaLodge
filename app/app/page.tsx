@@ -1,7 +1,12 @@
 import { Entete, Accueil, Bouton, Photo } from "./navigation";
 import Demande from "./demande";
-import { tarifs, menage, montant } from "./tarifs";
-export default function Page() {
+import { duree, montant, pluriel } from "./tarifs";
+import { lireReglages } from "./reglages";
+export default async function Page() {
+  const reglages = await lireReglages();
+  const { tarifs, menage } = reglages;
+  const base = tarifs[0].prix;
+  const dernier = tarifs[tarifs.length - 1].max;
   return (
     <>
       <Entete />
@@ -25,7 +30,7 @@ export default function Page() {
             </div>
             <div>
               <dt>Voyageurs</dt>
-              <dd>Jusqu’à 6</dd>
+              <dd>Jusqu’à {reglages.capacite}</dd>
             </div>
           </dl>
         </section>
@@ -151,8 +156,9 @@ export default function Page() {
           <div className="intro">
             <h2>Tarifs</h2>
             <p>
-              Tous les équipements de la maison sont inclus. Les réductions sont
-              calculées sur la base de {montant(tarifs[0].prix)} par nuit.
+              Tous les équipements de la maison sont inclus.
+              {tarifs.some((t) => t.prix < base) &&
+                ` Les réductions sont calculées sur la base de ${montant(base)} par nuit.`}
             </p>
             <Bouton />
           </div>
@@ -163,33 +169,36 @@ export default function Page() {
                 {tarifs.map(({ min, max, prix }) => (
                   <tr key={min}>
                     <th scope="row">
-                      {min === 1 ? "1 nuit" : min + " à " + max + " nuits"}{" "}
-                      {min !== 1 && (
+                      {duree({ min, max, prix })}{" "}
+                      {prix < base && (
                         <>
                           <small>
-                            −{Math.round(100 * (1 - prix / tarifs[0].prix))} %
+                            −{Math.round(100 * (1 - prix / base))} %
                           </small>
                           <span>
-                            {montant((tarifs[0].prix - prix) * min)} économisés
-                            sur {min} nuits
+                            {montant((base - prix) * min)} économisés sur{" "}
+                            {pluriel(min, "nuit")}
                           </span>
                         </>
                       )}
                     </th>
                     <td>
                       <b>{montant(prix)}</b>
-                      {min !== 1 && <span>par nuit</span>}
+                      {max !== 1 && <span>par nuit</span>}
                     </td>
                   </tr>
                 ))}
-                <tr>
-                  <th scope="row">
-                    30 nuits ou plus<span>Tarif négociable selon la durée</span>
-                  </th>
-                  <td>
-                    <b>Sur demande</b>
-                  </td>
-                </tr>
+                {dernier !== null && (
+                  <tr>
+                    <th scope="row">
+                      {pluriel(dernier + 1, "nuit")} ou plus
+                      <span>Tarif négociable selon la durée</span>
+                    </th>
+                    <td>
+                      <b>Sur demande</b>
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
             <dl className="equipements conditions">
@@ -199,7 +208,10 @@ export default function Page() {
               </div>
               <div>
                 <dt>Horaires</dt>
-                <dd>Arrivée à 14&nbsp;h, départ à 11&nbsp;h</dd>
+                <dd>
+                  Arrivée à {reglages.heureArrivee.replace(/ /g, "\u00a0")},
+                  départ à {reglages.heureDepart.replace(/ /g, "\u00a0")}
+                </dd>
               </div>
               <div>
                 <dt>Acompte</dt>
@@ -320,7 +332,10 @@ export default function Page() {
         </div>
       </div>
       {/* Sans base configurée, le visiteur envoie lui-même son message. */}
-      <Demande direct={!!process.env.SUPABASE_URL && !!process.env.ALERTE_RESEND_KEY} />
+      <Demande
+        reglages={reglages}
+        direct={!!process.env.SUPABASE_URL && !!process.env.ALERTE_RESEND_KEY}
+      />
     </>
   );
 }

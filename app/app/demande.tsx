@@ -1,7 +1,7 @@
 "use client";
 import { useState, useRef, useEffect } from "react";
 import { Galerie } from "./navigation";
-import { estimer, montant, menage } from "./tarifs";
+import { estimer, montant, type Reglages } from "./tarifs";
 const champs = [
   ["arrivee", "Arrivée", "date", "tiers date"],
   ["depart", "Départ", "date", "tiers date"],
@@ -23,7 +23,14 @@ const aujourdHui = () =>
     new Date(),
   );
 const date = (s: string) => s.split("-").reverse().join("/");
-export default function Demande({ direct }: { direct: boolean }) {
+export default function Demande({
+  direct,
+  reglages,
+}: {
+  direct: boolean;
+  reglages: Reglages;
+}) {
+  const { menage, capacite } = reglages;
   const dialog = useRef<HTMLDialogElement>(null);
   const recu = useRef<HTMLDivElement>(null);
   const confirme = useRef<HTMLDivElement>(null);
@@ -50,7 +57,10 @@ export default function Demande({ direct }: { direct: boolean }) {
       : depart <= arrivee
         ? "Le départ doit suivre l’arrivée."
         : "",
-    voyageurs: /^[1-6]$/.test(voyageurs) ? "" : "Indiquez de 1 à 6 voyageurs.",
+    voyageurs:
+      /^\d+$/.test(voyageurs) && +voyageurs >= 1 && +voyageurs <= capacite
+        ? ""
+        : `Indiquez de 1 à ${capacite} voyageurs.`,
     nom: nom.trim() ? "" : "Indiquez votre nom.",
     courriel: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(courriel.trim())
       ? ""
@@ -62,7 +72,7 @@ export default function Demande({ direct }: { direct: boolean }) {
         : "Vérifiez votre numéro de téléphone.",
   };
   const devis =
-    errors.arrivee || errors.depart ? null : estimer(arrivee, depart);
+    errors.arrivee || errors.depart ? null : estimer(reglages, arrivee, depart);
   async function verifier(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (envoi === "cours") return;
@@ -172,7 +182,7 @@ export default function Demande({ direct }: { direct: boolean }) {
                           ? 1
                           : undefined
                   }
-                  max={key === "voyageurs" ? 6 : undefined}
+                  max={key === "voyageurs" ? capacite : undefined}
                   aria-invalid={submitted && !!errors[key]}
                   aria-describedby={key + "-erreur"}
                   onChange={(e) =>
