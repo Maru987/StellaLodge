@@ -20,9 +20,9 @@ export function valides(v: unknown): v is Reglages {
   );
 }
 
-// Tarifs et informations du séjour enregistrés dans l’admin, relus au plus une
-// fois par minute. En cas de panne, l’erreur laisse en ligne la dernière page
-// réussie, donc les derniers prix connus.
+// Tarifs et informations du séjour enregistrés dans l’admin, relus à chaque
+// visite : une page gardée en mémoire montrerait l’ancien prix au premier
+// visiteur. Si la base ne répond pas, aucun prix n’est affiché.
 export async function lireReglages(): Promise<Reglages> {
   const { SUPABASE_URL: url, SUPABASE_PUBLISHABLE_KEY: cle } = process.env;
   if (!url || !cle) return secours;
@@ -31,8 +31,8 @@ export async function lireReglages(): Promise<Reglages> {
       `${url}/rest/v1/rpc/reglages_publics?p_etablissement=stella-lodge`,
       {
         headers: { apikey: cle },
-        next: { revalidate: 60 },
-        signal: AbortSignal.timeout(8000),
+        cache: "no-store",
+        signal: AbortSignal.timeout(4000),
       },
     );
     if (!r.ok) throw new Error(`code ${r.status}`);
@@ -40,9 +40,7 @@ export async function lireReglages(): Promise<Reglages> {
     if (!valides(v)) throw new Error("réponse inattendue");
     return { ...v, tarifs: [...v.tarifs].sort((a, b) => a.min - b.min) };
   } catch (e) {
-    // Une panne pendant la publication ne doit pas l’empêcher.
-    if (process.env.NEXT_PHASE !== "phase-production-build") throw e;
-    console.error("Tarifs de l’admin non lus, grille de secours utilisée", e);
-    return secours;
+    console.error("Tarifs de l’admin non lus", e);
+    return { ...secours, tarifs: [], menage: null };
   }
 }

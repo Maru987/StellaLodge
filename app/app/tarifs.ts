@@ -2,12 +2,12 @@
 export type Tarif = { min: number; max: number | null; prix: number };
 export type Reglages = {
   tarifs: Tarif[];
-  menage: number;
+  menage: number | null;
   capacite: number;
   heureArrivee: string;
   heureDepart: string;
 };
-// Secours pour le développement ou une base injoignable pendant la publication.
+// Valeurs du développement local, sans base configurée.
 // Les vrais tarifs se modifient dans l’admin.
 export const secours: Reglages = {
   tarifs: [
@@ -42,6 +42,6 @@ export function estimer(
   return {
     nuits,
     prix: tarif?.prix,
-    total: tarif ? tarif.prix * nuits + menage : null,
+    total: tarif ? tarif.prix * nuits + (menage ?? 0) : null,
   };
 }

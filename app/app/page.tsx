@@ -2,11 +2,12 @@ import { Entete, Accueil, Bouton, Photo } from "./navigation";
 import Demande from "./demande";
 import { duree, montant, pluriel } from "./tarifs";
 import { lireReglages } from "./reglages";
+export const dynamic = "force-dynamic";
 export default async function Page() {
   const reglages = await lireReglages();
   const { tarifs, menage } = reglages;
-  const base = tarifs[0].prix;
-  const dernier = tarifs[tarifs.length - 1].max;
+  const base = tarifs[0]?.prix ?? 0;
+  const dernier = tarifs.at(-1)?.max;
   return (
     <>
       <Entete />
@@ -191,7 +192,9 @@ export default async function Page() {
                 {dernier !== null && (
                   <tr>
                     <th scope="row">
-                      {pluriel(dernier + 1, "nuit")} ou plus
+                      {dernier === undefined
+                        ? "Tous les séjours"
+                        : `${pluriel(dernier + 1, "nuit")} ou plus`}
                       <span>Tarif négociable selon la durée</span>
                     </th>
                     <td>
@@ -204,13 +207,18 @@ export default async function Page() {
             <dl className="equipements conditions">
               <div>
                 <dt>Ménage</dt>
-                <dd>{montant(menage)} par séjour</dd>
+                <dd>
+                  {menage === null
+                    ? "Montant sur demande"
+                    : `${montant(menage)} par séjour`}
+                </dd>
               </div>
               <div>
                 <dt>Horaires</dt>
                 <dd>
-                  Arrivée à {reglages.heureArrivee.replace(/ /g, "\u00a0")},
-                  départ à {reglages.heureDepart.replace(/ /g, "\u00a0")}
+                  {menage === null
+                    ? "Précisés par l’hôte"
+                    : `Arrivée à ${reglages.heureArrivee.replace(/ /g, "\u00a0")}, départ à ${reglages.heureDepart.replace(/ /g, "\u00a0")}`}
                 </dd>
               </div>
               <div>

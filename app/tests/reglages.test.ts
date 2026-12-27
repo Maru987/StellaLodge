@@ -26,16 +26,15 @@ test("les tarifs de l’admin remplacent la grille, dans l’ordre", async () =>
   assert.deepEqual(r.tarifs.map(duree), ["1 à 29 nuits", "30 nuits ou plus"]);
   assert.equal(estimer(r, "2027-01-01", "2027-02-15")?.total, 45 * 9000 + 3500);
 });
-test("une panne ou une réponse incomplète garde la dernière page", async () => {
+test("une panne ou une réponse incomplète n’affiche aucun prix", async () => {
   for (const [v, s] of [
     [{}, 404],
     [null, 200],
     [{ ...secours, tarifs: [] }, 200],
   ] as const) {
     repondre(v, s);
-    await assert.rejects(lireReglages());
+    const r = await lireReglages();
+    assert.deepEqual([r.tarifs, r.menage], [[], null]);
+    assert.equal(estimer(r, "2027-01-01", "2027-01-03")?.total, null);
   }
-  // Pendant la publication seulement, la grille de secours prend le relais.
-  process.env.NEXT_PHASE = "phase-production-build";
-  assert.equal(await lireReglages(), secours);
 });

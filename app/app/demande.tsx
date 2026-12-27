@@ -204,7 +204,7 @@ export default function Demande({
                     Total estimé · {montant(devis.total)}
                     <span>
                       {devis.nuits} {devis.nuits === 1 ? "nuit" : "nuits"} ×{" "}
-                      {montant(devis.prix!)} + {montant(menage)} de ménage
+                      {montant(devis.prix!)} + {montant(menage ?? 0)} de ménage
                     </span>
                   </>
                 ))}
